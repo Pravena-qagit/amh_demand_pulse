@@ -1,0 +1,4 @@
+.env
+storage_state.json
+.pytest_cache/
+__pycache__/
