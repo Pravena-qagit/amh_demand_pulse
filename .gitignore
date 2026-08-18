@@ -2,3 +2,7 @@
 storage_state.json
 .pytest_cache/
 __pycache__/
+amh_testing.csv
+amh_testing1.csv
+query_results_*.xlsx
+test_report.csv

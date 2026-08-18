@@ -4,11 +4,18 @@ import os
 import pytest
 from dotenv import load_dotenv
 
+from kpi_report import reset_report
+
 load_dotenv()
 
 BASE_URL = os.environ.get("AMH_BASE_URL", "https://demandpulse.arborhomes.com")
 STATE_PATH = os.path.join(os.path.dirname(__file__), "storage_state.json")
 CSV_PATH = os.path.join(os.path.dirname(__file__), "amh_testing.csv")
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _reset_report():
+    reset_report()
 
 
 @pytest.fixture(scope="session", autouse=True)
