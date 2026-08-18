@@ -1,6 +1,5 @@
-import csv
 import re
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
 
 from csv_kpi_reader import (
@@ -9,32 +8,9 @@ from csv_kpi_reader import (
     get_leases_signed_monthly,
     get_leases_signed_prior_day,
 )
+from kpi_report import record_result as _record_result
 
 CSV_PATH = Path(__file__).parent / "amh_testing.csv"
-REPORT_PATH = Path(__file__).parent / "test_report.csv"
-
-
-def _append_report_row(row):
-    is_new_file = not REPORT_PATH.exists()
-    with open(REPORT_PATH, "a", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=row.keys())
-        if is_new_file:
-            writer.writeheader()
-        writer.writerow(row)
-
-
-def _record_result(kpi_card, expected_value, actual_value):
-    status = "PASS" if actual_value == expected_value else "FAIL"
-    _append_report_row(
-        {
-            "timestamp": datetime.now(timezone.utc).isoformat(),
-            "kpi_card": kpi_card,
-            "expected_value": expected_value,
-            "actual_value": actual_value,
-            "status": status,
-        }
-    )
-    return status
 
 
 def _leases_signed_card(page):
@@ -63,21 +39,22 @@ def test_leases_signed_kpi_card_matches_csv_baseline(logged_in_page):
 
 
 def test_leases_signed_prior_day_matches_csv(logged_in_page):
-    """1.1.1-2 - Leases Signed KPI Card: the 'Prior day N' badge."""
+    """1.1.1-2 - Leases Signed KPI Card: the 'Signed Today - N' badge (was
+    previously labeled 'Prior day N'). No number after the dash means 0.
+    """
     expected_value = get_leases_signed_prior_day(CSV_PATH)
     card = _leases_signed_card(logged_in_page)
 
-    badge_locator = card.get_by_text(re.compile(r"Prior day", re.I))
+    badge_locator = card.get_by_text(re.compile(r"Signed Today", re.I))
     badge_text = badge_locator.inner_text().strip()
     match = re.search(r"(\d[\d,]*)\s*$", badge_text)
-    assert match, f"Could not find a number in the 'Prior day' badge text: {badge_text!r}"
-    displayed_value = int(match.group(1).replace(",", ""))
+    displayed_value = int(match.group(1).replace(",", "")) if match else 0
 
     status = _record_result(
-        "1.1.1-2 - Leases Signed KPI Card (Prior Day)", expected_value, displayed_value
+        "1.1.1-2 - Leases Signed KPI Card (Signed Today)", expected_value, displayed_value
     )
     assert status == "PASS", (
-        f"UI shows prior day = {displayed_value}, but CSV baseline "
+        f"UI shows signed today = {displayed_value}, but CSV baseline "
         f"(report 1.1.1-2, Last 7 Days, most recent day) expects {expected_value}"
     )
 
